@@ -24,6 +24,10 @@ on:
         default: ''
         type: string
 
+permissions:
+  contents: read
+  models: read
+
 jobs:
   prepare:
     runs-on: ubuntu-24.04
