@@ -11,7 +11,7 @@ on:
       engine:
         description: 'Moteur de rendu'
         required: false
-        default: 'remotion'
+        default: 'openmotion'
         type: string
       brand_id:
         description: 'ID projet'
@@ -73,12 +73,12 @@ jobs:
           mkdir -p /tmp/out
           cd /tmp/work
           ENG="${{ inputs.engine }}"
-          if [ -z "$ENG" ]; then ENG="remotion"; fi
+          if [ -z "$ENG" ]; then ENG="openmotion"; fi
           python3 kairo_pipeline/kairo_studio_pipeline.py --engine "$ENG" --prepare-only --project-dir /tmp/work/kairo_remotion_studio --out /tmp/out/KAIRO_MASTER_46S.mp4 --topic "${{ inputs.topic }}" --brand "${{ inputs.brand_id }}" --video-style "${{ inputs.video_style }}"
           mkdir -p /tmp/prep_bundle
           cp -r /tmp/work/kairo_remotion_studio/out/bundle /tmp/prep_bundle/bundle
           cp /tmp/out/kairo_4layer_mixed.wav /tmp/out/render_meta.json /tmp/prep_bundle/
-          cp /tmp/work/kairo_remotion_studio/package.json /tmp/work/kairo_remotion_studio/package-lock.json /tmp/work/kairo_remotion_studio/render_video.mjs /tmp/prep_bundle/
+          cp /tmp/work/kairo_remotion_studio/package.json /tmp/work/kairo_remotion_studio/package-lock.json /tmp/work/kairo_remotion_studio/render_video.mjs /tmp/work/kairo_remotion_studio/render_openmotion_html.mjs /tmp/prep_bundle/
 
       - uses: actions/upload-artifact@v4
         with:
@@ -123,7 +123,11 @@ jobs:
           read S E <<< $(python3 -c "import json; total=int(json.load(open('/tmp/prep/render_meta.json'))['total_frames']); c=${{ matrix.chunk }}; step=(total+7)//8; s=c*step; e=min(total-1,(c+1)*step-1); print(s, e)")
           if [ "$S" -le "$E" ]; then
             cd /tmp/prep
-            timeout 150 node render_video.mjs --comp KairoStudioMain --bundle bundle --gl swangle --conc 4 --scale 1 --frame-range "${S}-${E}" --out "/tmp/chunk_${{ matrix.chunk }}.mp4" > /tmp/chunk.log 2>&1 || (echo "RETRY_CHUNK_${{ matrix.chunk }}" && timeout 150 node render_video.mjs --comp KairoStudioMain --bundle bundle --gl swangle --conc 4 --scale 1 --frame-range "${S}-${E}" --out "/tmp/chunk_${{ matrix.chunk }}.mp4" > /tmp/chunk.log 2>&1) || (tail -n 60 /tmp/chunk.log && exit 1)
+            if [ -f bundle/openmotion_master.html ]; then
+              timeout 150 node render_openmotion_html.mjs --html bundle/openmotion_master.html --gl swangle --scale 1 --frame-range "${S}-${E}" --out "/tmp/chunk_${{ matrix.chunk }}.mp4" > /tmp/chunk.log 2>&1 || (tail -n 60 /tmp/chunk.log && exit 1)
+            else
+              timeout 150 node render_video.mjs --comp KairoStudioMain --bundle bundle --gl swangle --conc 4 --scale 1 --frame-range "${S}-${E}" --out "/tmp/chunk_${{ matrix.chunk }}.mp4" > /tmp/chunk.log 2>&1 || (echo "RETRY_CHUNK_${{ matrix.chunk }}" && timeout 150 node render_video.mjs --comp KairoStudioMain --bundle bundle --gl swangle --conc 4 --scale 1 --frame-range "${S}-${E}" --out "/tmp/chunk_${{ matrix.chunk }}.mp4" > /tmp/chunk.log 2>&1) || (tail -n 60 /tmp/chunk.log && exit 1)
+            fi
           fi
       - uses: actions/upload-artifact@v4
         if: always()
