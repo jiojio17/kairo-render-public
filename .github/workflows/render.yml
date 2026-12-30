@@ -93,7 +93,7 @@ jobs:
   render_chunk:
     needs: prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 7
     strategy:
       fail-fast: true
       matrix:
@@ -128,9 +128,9 @@ jobs:
           if [ "$S" -le "$E" ]; then
             cd /tmp/prep
             if [ -f bundle/openmotion_master.html ]; then
-              timeout 150 node render_openmotion_html.mjs --html bundle/openmotion_master.html --gl swangle --scale 1 --frame-range "${S}-${E}" --out "/tmp/chunk_${{ matrix.chunk }}.mp4" > /tmp/chunk.log 2>&1 || (tail -n 60 /tmp/chunk.log && exit 1)
+              timeout 240 node render_openmotion_html.mjs --html bundle/openmotion_master.html --gl swangle --scale 1 --frame-range "${S}-${E}" --out "/tmp/chunk_${{ matrix.chunk }}.mp4" > /tmp/chunk.log 2>&1 || (tail -n 60 /tmp/chunk.log && exit 1)
             else
-              timeout 150 node render_video.mjs --comp KairoStudioMain --bundle bundle --gl swangle --conc 4 --scale 1 --frame-range "${S}-${E}" --out "/tmp/chunk_${{ matrix.chunk }}.mp4" > /tmp/chunk.log 2>&1 || (echo "RETRY_CHUNK_${{ matrix.chunk }}" && timeout 150 node render_video.mjs --comp KairoStudioMain --bundle bundle --gl swangle --conc 4 --scale 1 --frame-range "${S}-${E}" --out "/tmp/chunk_${{ matrix.chunk }}.mp4" > /tmp/chunk.log 2>&1) || (tail -n 60 /tmp/chunk.log && exit 1)
+              timeout 240 node render_video.mjs --comp KairoStudioMain --bundle bundle --gl swangle --conc 4 --scale 1 --frame-range "${S}-${E}" --out "/tmp/chunk_${{ matrix.chunk }}.mp4" > /tmp/chunk.log 2>&1 || (echo "RETRY_CHUNK_${{ matrix.chunk }}" && timeout 240 node render_video.mjs --comp KairoStudioMain --bundle bundle --gl swangle --conc 4 --scale 1 --frame-range "${S}-${E}" --out "/tmp/chunk_${{ matrix.chunk }}.mp4" > /tmp/chunk.log 2>&1) || (tail -n 60 /tmp/chunk.log && exit 1)
             fi
           fi
       - uses: actions/upload-artifact@v4
@@ -144,7 +144,7 @@ jobs:
   concat:
     needs: [prepare, render_chunk]
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 7
     steps:
       - uses: actions/download-artifact@v4
         with:
