@@ -11,7 +11,7 @@ on:
       engine:
         description: 'Moteur de rendu'
         required: false
-        default: 'openmotion'
+        default: 'remotion'
         type: string
       brand_id:
         description: 'ID projet'
@@ -77,7 +77,7 @@ jobs:
           mkdir -p /tmp/out
           cd /tmp/work
           ENG="${{ inputs.engine }}"
-          if [ -z "$ENG" ]; then ENG="openmotion"; fi
+          if [ -z "$ENG" ]; then ENG="remotion"; fi
           python3 kairo_pipeline/kairo_studio_pipeline.py --engine "$ENG" --prepare-only --project-dir /tmp/work/kairo_remotion_studio --out /tmp/out/KAIRO_MASTER_46S.mp4 --topic "${{ inputs.topic }}" --brand "${{ inputs.brand_id }}" --video-style "${{ inputs.video_style }}"
           mkdir -p /tmp/prep_bundle
           cp -r /tmp/work/kairo_remotion_studio/out/bundle /tmp/prep_bundle/bundle
